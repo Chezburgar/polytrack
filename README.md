@@ -86,6 +86,14 @@ every 20 s. Online the host starts it for everybody.
   cat blasts them 20,000,000,000,000,000,000,000 km to the star Nexus, aliens fly
   them to a training camp in the mountains of Dagestan, three years of training end
   with the car falling over, three more years, and finally home. No limit.
+- `/c4 <name>` - sticks C4 up the back of their car. Nothing gets it off: not
+  respawns, pit stops, wrecks or films. Set it off whenever you like (G, the button
+  on screen, or `/c4` on its own) while they're on the track: they die and go to
+  heaven, where a very large God sends them back once they've called him "daddy" out
+  loud into the microphone. The browser's speech recognition does the listening (a
+  browser without it accepts a good shout); the game records nothing and sends no
+  sound to anybody. Typing is offered only when there's no microphone to use, and
+  after 90 s he gives up and lets them go. One charge at a time; reloads in 40 s.
 - `/fly` - your car grows wings and flies for 10 s: it hovers over the road, turns
   on the steering with no grip to lose, speeds up on the throttle, and eases back
   over the road when you let go. Then it settles down and the wings fold. Reloads

@@ -22,6 +22,7 @@ import { AdScene } from './game/scenes/ad.js';
 import { PitstopScene } from './game/scenes/pitstop.js';
 import { YeetScene } from './game/scenes/yeet.js';
 import { SuperYeetScene } from './game/scenes/superyeet.js';
+import { HeavenScene } from './game/scenes/heaven.js';
 import { ProPitScene } from './game/scenes/propit.js';
 import { getTheme } from './track/themes.js';
 import { loadCityMap } from './track/maps/index.js';
@@ -29,7 +30,7 @@ import { loadCityMap } from './track/maps/index.js';
 export const VERSION = '1.0.0';
 const NO_INPUT = { throttle: 0, brake: 0, steer: 0, handbrake: 0, analog: false, lookBack: false };
 export const NUKE_COOLDOWN = 20; // seconds between one player's nukes
-export const PRANK_COOLDOWN = { missile: 30, yeet: 45, crash: 40, precalc: 30, advertisement: 60, fly: 30, fullbox: 40 };
+export const PRANK_COOLDOWN = { missile: 30, yeet: 45, crash: 40, precalc: 30, advertisement: 60, fly: 30, fullbox: 40, c4: 40 };
 // once a race each
 const ONCE = { pitstop: 'One pit stop per race', superyeet: 'One super yeet per race', pitpro: 'One pro pit stop per race', pitnuke: 'One pit stop nuke per race' };
 const SELF = new Set(['missile', 'fly', 'pitpro']); // no target
@@ -83,6 +84,7 @@ export class App {
       if (this.mode !== 'race' || !s || this.ui.current !== 'hud' || (s.paused && s.mode !== 'online')) return;
       setTimeout(() => this.ui.chat.open(), 0);
     });
+    this.input.on('detonate', () => this.detonate());
     this.input.on('restart', () => { if (this.mode === 'race' && this.session?.mode === 'timetrial' && !this.session.paused) this.restartRace(); });
     this.input.on('camera', () => {
       if (this.mode !== 'race' || !this.session || this.raceIntro?.cinematic) return;
@@ -200,6 +202,7 @@ export class App {
     else if (cmd === '/fly') this.prank('fly');
     else if (cmd === '/fullbox') this.prank('fullbox', arg);
     else if (cmd === '/superyeet') this.prank('superyeet', arg);
+    else if (cmd === '/c4') { if (!arg && this.session?.pranks.charged()) this.detonate(); else this.prank('c4', arg); }
     return true;
   }
 
@@ -222,7 +225,9 @@ export class App {
       target = f.car;
       if (target.out || target.fx || target.quiz || target.burn || target.boxed) { this.ui.toast(`${target.name} is already busy`); return; }
       if (target.race.finished) { this.ui.toast(`${target.name} has already finished`); return; }
+      if (kind === 'c4' && target.c4) { this.ui.toast(`${target.name} already has one`); return; }
     }
+    if (kind === 'c4' && s.pranks.charged()) { this.ui.toast('One charge at a time'); return; }
     if (s.mode === 'online' && this.net) { this.net.prank(kind, target?.id); return; }
     const used = s.prankUsed || (s.prankUsed = {});
     if (ONCE[kind] && used[kind]) { this.ui.toast(ONCE[kind]); return; }
@@ -256,6 +261,15 @@ export class App {
       else this.ui.toast(`${clean(win)} won the 1v1 - ${clean(lose)} got omega yeeted`);
       return;
     }
+    if (m.kind === 'c4') { s.pranks.plant(m.by, m.target); if (who !== s.player) this.ui.toast(by === s.player ? `C4 is up ${nm}'s ass` : `${clean(by)} put C4 up ${nm}'s ass`); return; }
+    if (m.kind === 'c4boom') {
+      // the driver has to talk their way out of heaven; the caller watches an AI do it
+      const film = who === s.player ? { onBack: (said) => this.heavenBack(who, said) }
+        : s.mode !== 'online' && by === s.player ? { auto: true, pauses: true, skippable: true } : null;
+      if (s.pranks.blowC4(m.target, film) && who !== s.player) this.ui.toast(`${nm} died`);
+      return;
+    }
+    if (m.kind === 'risen') { if (who?.out?.kind === 'heaven') s.pranks.release(who); return; }
     if (m.kind === 'pitnuke') { s.pranks.tyreNuke(m.target); if (who !== s.player) this.ui.toast(`${nm}'s tyres got nuked`); return; }
     if (m.kind === 'crash') { s.pranks.crash(m.target); if (who !== s.player) this.ui.toast(`${nm} crashed`); return; }
     if (m.kind === 'precalc') { s.pranks.quiz(m.target); if (who !== s.player) this.ui.toast(`${nm} got a precalc question`); return; }
@@ -277,6 +291,23 @@ export class App {
     else this.applyPrank({ kind: 'duelend', by, target, winner });
   }
 
+  // set off your charge
+  detonate() {
+    const s = this.session;
+    if (!s || this.mode !== 'race' || this.cutscene || s.paused) return;
+    const e = s.pranks.charged();
+    if (!e) return;
+    if (e.out) { this.ui.toast(`${e.name} isn't on the track right now`); return; }
+    if (s.mode === 'online' && this.net) this.net.detonate(e.id);
+    else this.applyPrank({ kind: 'c4boom', by: s.player.id, target: e.id });
+  }
+
+  // your driver's allowed back from heaven; online the host tells everybody
+  heavenBack(e, said) {
+    if (this.session?.mode === 'online' && this.net) this.net.risen(e.id, said);
+    else this.applyPrank({ kind: 'risen', target: e.id });
+  }
+
   // a duel message from the other player, for the duel screen
   duelMsg(from, d) {
     const g = this.session?.pranks.duelGame;
@@ -285,7 +316,7 @@ export class App {
 
   playFilm(kind, e, opts) {
     this.cutscene?.dispose();
-    const Scene = { pitstop: PitstopScene, advertisement: AdScene, superyeet: SuperYeetScene, pitpro: ProPitScene, omega: OmegaYeetScene }[kind] || YeetScene;
+    const Scene = { pitstop: PitstopScene, advertisement: AdScene, superyeet: SuperYeetScene, pitpro: ProPitScene, omega: OmegaYeetScene, heaven: HeavenScene }[kind] || YeetScene;
     this.cutscene = new Scene(this, e, opts);
     this.ui.hudLayer.classList.add('cinema');
     this.ui.touch.setActive(false);

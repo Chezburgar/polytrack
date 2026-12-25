@@ -12,6 +12,7 @@ export const DEFAULT_KEYS = {
   camera: ['KeyC'],
   pause: ['Escape', 'KeyP'],
   lookBack: ['KeyQ'],
+  detonate: ['KeyG'],
 };
 
 export class Input {

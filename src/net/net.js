@@ -134,6 +134,8 @@ export class NetSession {
       case 'chat': this._relayChat(id, m.text); break;
       case 'nuke': this._hostNuke(id); break;
       case 'prank': this._hostPrank(id, m.kind, m.target); break;
+      case 'c4boom': this._hostBoom(id, m.target); break;
+      case 'risen': this._hostRisen(id, m.said); break;
       case 'duel': this._hostDuel(id, m.by, m.target, m.winner); break;
       case 'dl': if (m.to === this.selfId) this.app.duelMsg(id, m.d); else this.t.send(m.to, { t: 'dl', from: id, d: m.d }); break; // a 1v1, relayed
       case 'shot': this.t.broadcast({ ...m, by: id }, id); this._shot({ ...m, by: id }); break;
@@ -174,6 +176,7 @@ export class NetSession {
     this.app.audio.play('leave');
     this.t.broadcast({ t: 'gone', id });
     this._changed('gone', id);
+    this.app.session?.removeEntry(id); // their car goes, as it does on everybody else's screen
     if (this.state === 'racing' && this._allFinished()) this.endRace();
   }
 
@@ -337,7 +340,7 @@ export class NetSession {
 
   _hostPrank(id, kind, target) {
     const s = this.app.session;
-    if (!s || this.state !== 'racing' || s.state !== 'racing' || !['missile', 'pitstop', 'yeet', 'crash', 'precalc', 'advertisement', 'fly', 'fullbox', 'superyeet', 'pitpro', 'pitnuke', '1v1'].includes(kind)) return;
+    if (!s || this.state !== 'racing' || s.state !== 'racing' || !['missile', 'pitstop', 'yeet', 'crash', 'precalc', 'advertisement', 'fly', 'fullbox', 'superyeet', 'pitpro', 'pitnuke', '1v1', 'c4'].includes(kind)) return;
     const no = (text) => { const w = { t: 'chat', sys: true, text }; if (id === this.selfId) this._pushChat(w); else this.t.send(id, w); };
     const who = s.entries.find((e) => e.id === target);
     const self = kind === 'missile' || kind === 'fly' || kind === 'pitpro';
@@ -345,11 +348,16 @@ export class NetSession {
     if ((kind === 'pitpro' || kind === '1v1') && s.entries.find((e) => e.id === id)?.out) return;
     const now = performance.now();
     if (who && (who.out || who.remoteFx || who.fx || who.quiz || now - (who.boxedAt ?? -1e9) < 1600)) return no(`${who.name} is already busy.`);
+    if (kind === 'c4') {
+      if (who.c4) return no(`${who.name} already has one.`);
+      if (s.pranks.charged(id)) return no('One charge at a time.');
+      if (who.race.finished || who.finishTime != null) return no(`${who.name} has already finished.`);
+    }
     this.prankUsed = this.prankUsed || new Map();
     const used = this.prankUsed.get(id) || {};
     const once = { pitstop: 'One pit stop per race.', superyeet: 'One super yeet per race.', pitpro: 'One pro pit stop per race.', pitnuke: 'One pit stop nuke per race.' }[kind];
     if (once && used[kind]) return no(once);
-    const cd = { missile: 30000, yeet: 45000, crash: 40000, precalc: 30000, advertisement: 60000, fly: 30000, fullbox: 40000 }[kind];
+    const cd = { missile: 30000, yeet: 45000, crash: 40000, precalc: 30000, advertisement: 60000, fly: 30000, fullbox: 40000, c4: 40000 }[kind];
     if (cd && now - (used[kind] || -1e9) < cd) return no(`/${kind} is still reloading.`);
     used[kind] = once ? true : now;
     if (kind === 'fullbox') who.boxedAt = now;
@@ -368,8 +376,37 @@ export class NetSession {
     if (kind === 'fullbox') this._sysChat(`🎯 ${byName} fullboxed ${name}`);
     if (kind === 'superyeet') this._sysChat(`🚀 ${name} was super yeeted to Pluto`);
     if (kind === 'pitpro') this._sysChat(`🏁 ${byName} is in for a pro pit stop`);
+    if (kind === 'c4') this._sysChat(`🧨 ${byName} put C4 up ${name}'s ass`);
     if (kind === '1v1') this._sysChat(`🎮 ${byName} challenged ${name} to a 1v1`);
     if (kind === 'pitnuke') this._sysChat(`☢️ ${byName} nuked ${name}'s tyres`);
+  }
+
+  // set off your C4: the host checks it's yours, then tells everybody
+  detonate(target) {
+    if (this.isHost) this._hostBoom(this.selfId, target); else this.t.toHost({ t: 'c4boom', target });
+  }
+
+  _hostBoom(id, target) {
+    const e = this.app.session?.entries.find((x) => x.id === target);
+    if (!e || this.state !== 'racing' || e.c4?.by !== id || e.out) return;
+    const m = { t: 'prank', kind: 'c4boom', by: id, target };
+    this.t.broadcast(m);
+    this.app.applyPrank(m);
+    this._sysChat(`💥 ${e.name} died and went to heaven`);
+  }
+
+  // back from heaven: only the driver who's up there can say so
+  risen(target, said) {
+    if (this.isHost) this._hostRisen(this.selfId, said); else this.t.toHost({ t: 'risen', said: !!said });
+  }
+
+  _hostRisen(id, said) {
+    const e = this.app.session?.entries.find((x) => x.id === id);
+    if (e?.out?.kind !== 'heaven') return;
+    const m = { t: 'prank', kind: 'risen', target: id };
+    this.t.broadcast(m);
+    this.app.applyPrank(m);
+    this._sysChat(said ? `😇 ${e.name} called God daddy and was sent back` : `😇 God gave up on ${e.name} and sent them back`);
   }
 
   // the two players in a 1v1 talk through the host

@@ -602,6 +602,21 @@ kbd.pad { background: rgba(57,198,240,0.14); color: #9fe6ff; }
   linear-gradient(#ff3a2a, #ff3a2a) bottom left / 16px 3px no-repeat, linear-gradient(#ff3a2a, #ff3a2a) bottom left / 3px 16px no-repeat,
   linear-gradient(#ff3a2a, #ff3a2a) bottom right / 16px 3px no-repeat, linear-gradient(#ff3a2a, #ff3a2a) bottom right / 3px 16px no-repeat;
   filter: drop-shadow(0 0 6px rgba(255,40,20,0.8)); }
+/* /c4: the detonator, and the microphone in heaven */
+.pk-det { position: absolute; left: 50%; top: 204px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 8px 14px; pointer-events: auto; cursor: pointer; background: rgba(20,8,6,0.88); border: 2px solid #ff3a2a; border-radius: 6px; color: #fff; font: 900 14px Arial, sans-serif; letter-spacing: 1.5px; white-space: nowrap; touch-action: manipulation; }
+.pk-det.on { display: flex; }
+.pk-det b { padding: 5px 12px; background: #ff2a1a; border-radius: 4px; box-shadow: 0 0 14px rgba(255,50,30,0.8); animation: nkBlink 0.9s steps(2, jump-none) infinite; }
+.pk-det i { padding: 2px 7px; border: 1px solid rgba(255,255,255,0.5); border-radius: 4px; font-style: normal; font-size: 12px; }
+.pk-det.wait { opacity: 0.45; }
+.hv-mic { position: absolute; left: 50%; bottom: calc(9vh + 22px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(460px, 88vw); padding: 14px 18px; pointer-events: auto; background: rgba(255,255,255,0.93); border: 3px solid #f0c040; border-radius: 14px; box-shadow: 0 8px 30px rgba(90,70,20,0.35); color: #4a3a10; font-style: normal; text-align: center; transition: opacity 0.3s; }
+.hv-mic.gone { opacity: 0; pointer-events: none; }
+.hv-state { font-size: clamp(16px, 1.8vw, 21px); font-weight: 900; }
+.hv-mic.words .hv-state, .hv-mic.shout .hv-state { animation: nkBlink 1s steps(2, jump-none) infinite; }
+.hv-said { min-height: 24px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 700; color: #8a6a1a; }
+.hv-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hv-btn { padding: 9px 14px; background: #f0c040; border: 0; border-radius: 8px; color: #3a2a00; font: 900 15px Arial, sans-serif; cursor: pointer; }
+.hv-type { width: 150px; padding: 8px 12px; background: #fff; border: 2px solid #f0c040; border-radius: 8px; color: #222; font: 700 16px Arial, sans-serif; user-select: text; }
+.hv-mic small { font-size: 12px; color: #7a6a40; }
 /* /1v1: the duel */
 .duel { position: fixed; inset: 0; z-index: 28; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(6,10,20,0.92); font-style: normal; user-select: none; touch-action: none; animation: qzIn 0.35s ease-out; }
 .duel.leave { opacity: 0; transition: opacity 0.4s; }

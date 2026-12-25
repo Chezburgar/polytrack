@@ -396,6 +396,10 @@ export class AudioEngine {
       case 'charge': this.tone(80, 6, { type: 'sawtooth', vol: 0.07, glide: 640 }); this.tone(160, 6, { type: 'sine', vol: 0.1, glide: 1280 }); this.noiseBurst(6, { freq: 200, q: 0.8, vol: 0.12, sweep: 2400 }); break;
       case 'beam': this.tone(1600, 1.4, { type: 'sawtooth', vol: 0.08, glide: 90 }); this.noiseBurst(1.6, { freq: 1200, q: 0.5, vol: 0.4, type: 'lowpass', sweep: 80 }); this.tone(55, 1.2, { type: 'sine', vol: 0.5, glide: 28 }); break;
       case 'warp': this.noiseBurst(3.5, { freq: 150, q: 0.7, vol: 0.25, sweep: 3000 }); this.tone(110, 3.5, { type: 'sawtooth', vol: 0.05, glide: 880 }); break;
+      // /c4 and heaven
+      case 'c4beep': this.tone(2100, 0.07, { type: 'square', vol: 0.05 }); break;
+      case 'choir': [60, 64, 67, 72, 76, 79].forEach((n, i) => { this.tone(NOTE(n), 2.6, { type: 'triangle', vol: 0.07, when: i * 0.07 }); this.tone(NOTE(n) * 1.004, 2.6, { type: 'sine', vol: 0.06, when: i * 0.07 }); }); break;
+      case 'godvoice': [0, 0.28, 0.5, 0.85, 1.1, 1.45].forEach((w, i) => { this.tone(92 - (i % 3) * 9, 0.24, { type: 'sawtooth', vol: 0.12, when: w, glide: 74 }); this.tone(184 - (i % 3) * 18, 0.22, { type: 'triangle', vol: 0.09, when: w }); }); break;
       case 'alien': [88, 93, 84, 96, 91].forEach((n, i) => this.tone(NOTE(n), 0.08, { type: 'square', vol: 0.06, glide: NOTE(n + (i % 2 ? -5 : 5)), when: i * 0.09 })); break;
       case 'checkpoint':
         this.tone(NOTE(79), 0.16, { type: 'triangle', vol: 0.22 });
